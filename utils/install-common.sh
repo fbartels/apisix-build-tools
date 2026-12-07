@@ -38,7 +38,9 @@ install_dependencies_deb() {
 
 install_openresty_deb() {
     DEBIAN_FRONTEND=noninteractive apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y libreadline-dev lsb-release libpcre3 libpcre3-dev libpcre2-dev libldap2-dev perl build-essential
+    # No libpcre3-dev: Ubuntu 26.04 dropped PCRE1, lrexlib-pcre builds against the PCRE1 bundled
+    # with the runtime in /usr/local/openresty/pcre instead (see install_luarocks).
+    DEBIAN_FRONTEND=noninteractive apt-get install -y libreadline-dev lsb-release libpcre2-dev libldap2-dev perl build-essential
     DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends wget gnupg ca-certificates
 }
 
@@ -61,6 +63,9 @@ install_luarocks() {
     # compiled against LuaJIT since luarocks was built with --with-lua pointing
     # to OpenResty's LuaJIT. See luarocks/luarocks#1602.
     sed -i "1s|.*|#!/usr/bin/lua5.1|" "$(which luarocks)"
+    # Build lrexlib-pcre (PCRE1, needed by jsonschema) against the PCRE1 the runtime bundles, which
+    # is the one nginx loads, rather than a system PCRE1 that newer distributions no longer ship.
+    luarocks config variables.PCRE_DIR /usr/local/openresty/pcre
 }
 
 install_etcd() {
